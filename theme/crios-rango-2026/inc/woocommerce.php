@@ -1301,30 +1301,67 @@ function cr2026_checkout_benefits_points_earned() {
 function cr2026_register_checkout_earned_points_extension() {
     static $registered = false;
 
+    $logger = function_exists( 'wc_get_logger' ) ? wc_get_logger() : null;
+    $log = static function( $message, $level = 'debug' ) use ( $logger ) {
+        if ( $logger && is_callable( array( $logger, $level ) ) ) {
+            $logger->{$level}( $message, array( 'source' => 'cr-checkout-points' ) );
+        }
+    };
+
+    $log( 'registration_entered=yes' );
+
     if ( $registered ) {
+        $log( 'registration_exit=already_registered' );
         return;
     }
 
+    $helper_exists = function_exists( 'woocommerce_store_api_register_endpoint_data' );
     $checkout_schema_class = '\\Automattic\\WooCommerce\\StoreApi\\Schemas\\V1\\CheckoutSchema';
     $extend_schema_class = '\\Automattic\\WooCommerce\\StoreApi\\Schemas\\ExtendSchema';
     $store_api_class = '\\Automattic\\WooCommerce\\StoreApi\\StoreApi';
 
-    if ( ! class_exists( $checkout_schema_class )
-        || ! class_exists( $extend_schema_class )
-        || ! class_exists( $store_api_class ) ) {
+    $log( 'helper_exists=' . ( $helper_exists ? 'yes' : 'no' ) );
+    $checkout_schema_exists = class_exists( $checkout_schema_class );
+    $store_api_exists = class_exists( $store_api_class );
+    $extend_schema_exists = class_exists( $extend_schema_class );
+
+    $log( 'checkout_schema_exists=' . ( $checkout_schema_exists ? 'yes' : 'no' ) );
+    $log( 'store_api_exists=' . ( $store_api_exists ? 'yes' : 'no' ) );
+    $log( 'extend_schema_exists=' . ( $extend_schema_exists ? 'yes' : 'no' ) );
+
+    if ( ! $helper_exists ) {
+        $log( 'registration_exit=official_helper_unavailable' );
+        $log( 'register_callable=no' );
+        return;
+    }
+
+    $register_callable = is_callable( 'woocommerce_store_api_register_endpoint_data' );
+    $log( 'register_callable=' . ( $register_callable ? 'yes' : 'no' ) );
+
+    if ( ! $checkout_schema_exists ) {
+        $log( 'registration_exit=checkout_schema_class_unavailable' );
+        return;
+    }
+
+    if ( ! $store_api_exists ) {
+        $log( 'registration_exit=store_api_class_unavailable' );
+        return;
+    }
+
+    if ( ! $extend_schema_exists ) {
+        $log( 'registration_exit=extend_schema_class_unavailable' );
+        return;
+    }
+
+    if ( ! $register_callable ) {
+        $log( 'registration_exit=official_helper_not_callable' );
         return;
     }
 
     try {
-        $container = $store_api_class::container();
-        $extend_schema = $container->get( $extend_schema_class );
+        $log( 'register_attempted=yes' );
 
-        if ( ! is_object( $extend_schema )
-            || ! is_callable( array( $extend_schema, 'register_endpoint_data' ) ) ) {
-            return;
-        }
-
-        $extend_schema->register_endpoint_data( array(
+        woocommerce_store_api_register_endpoint_data( array(
             'endpoint' => $checkout_schema_class::IDENTIFIER,
             'namespace' => 'criosrango',
             'data_callback' => static function() {
@@ -1359,13 +1396,14 @@ function cr2026_register_checkout_earned_points_extension() {
             'schema_type' => ARRAY_A,
         ) );
 
+        $log( 'container_resolved=yes' );
+        $log( 'register_completed=yes' );
         $registered = true;
     } catch ( \Throwable $error ) {
-        // Leave registration available for the later lifecycle fallback.
+        $log( 'registration_exception=' . get_class( $error ), 'error' );
     }
 }
 add_action( 'woocommerce_blocks_loaded', 'cr2026_register_checkout_earned_points_extension', 10 );
-add_action( 'init', 'cr2026_register_checkout_earned_points_extension', 100 );
 
 /**
  * Resolve a real free-shipping method for the currently matching shipping
