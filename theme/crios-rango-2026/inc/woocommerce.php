@@ -1403,7 +1403,23 @@ function cr2026_register_checkout_earned_points_extension() {
         $log( 'registration_exception=' . get_class( $error ), 'error' );
     }
 }
-add_action( 'woocommerce_blocks_loaded', 'cr2026_register_checkout_earned_points_extension', 10 );
+
+$bootstrap_loaded = true;
+$woocommerce_blocks_loaded_count = did_action( 'woocommerce_blocks_loaded' );
+$bootstrap_logger = function_exists( 'wc_get_logger' ) ? wc_get_logger() : null;
+if ( $bootstrap_logger ) {
+    $bootstrap_logger->debug( 'bootstrap_loaded=yes', array( 'source' => 'cr-checkout-points' ) );
+    $bootstrap_logger->debug(
+        'woocommerce_blocks_loaded_count=' . $woocommerce_blocks_loaded_count,
+        array( 'source' => 'cr-checkout-points' )
+    );
+}
+
+if ( $woocommerce_blocks_loaded_count > 0 ) {
+    cr2026_register_checkout_earned_points_extension();
+} else {
+    add_action( 'woocommerce_blocks_loaded', 'cr2026_register_checkout_earned_points_extension', 10 );
+}
 
 /**
  * Resolve a real free-shipping method for the currently matching shipping
