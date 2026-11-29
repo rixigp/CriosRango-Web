@@ -1301,83 +1301,25 @@ function cr2026_checkout_benefits_points_earned() {
 function cr2026_register_checkout_earned_points_extension() {
     static $registered = false;
 
-    $logger = function_exists( 'wc_get_logger' ) ? wc_get_logger() : null;
-    $log = static function( $message, $level = 'debug' ) use ( $logger ) {
-        if ( $logger && is_callable( array( $logger, $level ) ) ) {
-            $logger->{$level}( $message, array( 'source' => 'cr-checkout-points' ) );
-        }
-    };
-
-    $log( 'registration_entered=yes' );
-
     if ( $registered ) {
-        $log( 'registration_exit=already_registered' );
         return;
     }
 
     $helper_exists = function_exists( 'woocommerce_store_api_register_endpoint_data' );
     $checkout_schema_class = '\\Automattic\\WooCommerce\\StoreApi\\Schemas\\V1\\CheckoutSchema';
-    $extend_schema_class = '\\Automattic\\WooCommerce\\StoreApi\\Schemas\\ExtendSchema';
     $store_api_class = '\\Automattic\\WooCommerce\\StoreApi\\StoreApi';
 
-    $log( 'helper_exists=' . ( $helper_exists ? 'yes' : 'no' ) );
-    $checkout_schema_exists = class_exists( $checkout_schema_class );
-    $store_api_exists = class_exists( $store_api_class );
-    $extend_schema_exists = class_exists( $extend_schema_class );
-
-    $log( 'checkout_schema_exists=' . ( $checkout_schema_exists ? 'yes' : 'no' ) );
-    $log( 'store_api_exists=' . ( $store_api_exists ? 'yes' : 'no' ) );
-    $log( 'extend_schema_exists=' . ( $extend_schema_exists ? 'yes' : 'no' ) );
-
-    if ( ! $helper_exists ) {
-        $log( 'registration_exit=official_helper_unavailable' );
-        $log( 'register_callable=no' );
-        return;
-    }
-
-    $register_callable = is_callable( 'woocommerce_store_api_register_endpoint_data' );
-    $log( 'register_callable=' . ( $register_callable ? 'yes' : 'no' ) );
-
-    if ( ! $checkout_schema_exists ) {
-        $log( 'registration_exit=checkout_schema_class_unavailable' );
-        return;
-    }
-
-    if ( ! $store_api_exists ) {
-        $log( 'registration_exit=store_api_class_unavailable' );
-        return;
-    }
-
-    if ( ! $extend_schema_exists ) {
-        $log( 'registration_exit=extend_schema_class_unavailable' );
-        return;
-    }
-
-    if ( ! $register_callable ) {
-        $log( 'registration_exit=official_helper_not_callable' );
+    if ( ! $helper_exists || ! is_callable( 'woocommerce_store_api_register_endpoint_data' )
+        || ! class_exists( $checkout_schema_class ) || ! class_exists( $store_api_class ) ) {
         return;
     }
 
     try {
-        $log( 'register_attempted=yes' );
-
         woocommerce_store_api_register_endpoint_data( array(
             'endpoint' => $checkout_schema_class::IDENTIFIER,
             'namespace' => 'criosrango',
             'data_callback' => static function() {
-                $logger = function_exists( 'wc_get_logger' ) ? wc_get_logger() : null;
-                if ( $logger ) {
-                    $logger->debug( 'callback_executed=yes', array( 'source' => 'cr-checkout-points' ) );
-                }
-
                 $earned_points = cr2026_checkout_benefits_points_earned();
-
-                if ( $logger ) {
-                    $logger->debug(
-                        'earned_points=' . ( null === $earned_points ? 'null' : (string) $earned_points ),
-                        array( 'source' => 'cr-checkout-points' )
-                    );
-                }
 
                 return array(
                     'earned_points' => null === $earned_points ? null : (float) $earned_points,
@@ -1396,25 +1338,13 @@ function cr2026_register_checkout_earned_points_extension() {
             'schema_type' => ARRAY_A,
         ) );
 
-        $log( 'container_resolved=yes' );
-        $log( 'register_completed=yes' );
         $registered = true;
-    } catch ( \Throwable $error ) {
-        $log( 'registration_exception=' . get_class( $error ), 'error' );
+    } catch ( \\Throwable $error ) {
+        return;
     }
 }
 
-$bootstrap_loaded = true;
 $woocommerce_blocks_loaded_count = did_action( 'woocommerce_blocks_loaded' );
-$bootstrap_logger = function_exists( 'wc_get_logger' ) ? wc_get_logger() : null;
-if ( $bootstrap_logger ) {
-    $bootstrap_logger->debug( 'bootstrap_loaded=yes', array( 'source' => 'cr-checkout-points' ) );
-    $bootstrap_logger->debug(
-        'woocommerce_blocks_loaded_count=' . $woocommerce_blocks_loaded_count,
-        array( 'source' => 'cr-checkout-points' )
-    );
-}
-
 if ( $woocommerce_blocks_loaded_count > 0 ) {
     cr2026_register_checkout_earned_points_extension();
 } else {
