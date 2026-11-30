@@ -1339,7 +1339,7 @@ function cr2026_register_checkout_earned_points_extension() {
         ) );
 
         $registered = true;
-    } catch ( \\Throwable $error ) {
+    } catch ( \Throwable $error ) {
         return;
     }
 }
