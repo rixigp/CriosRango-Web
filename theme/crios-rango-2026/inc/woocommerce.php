@@ -1281,7 +1281,7 @@ function cr2026_checkout_benefits_points_earned() {
         ob_start();
         $display_message = new \Wlr\App\Controllers\Site\DisplayMessage();
         $display_message->getCartMessage( false );
-    } catch ( Throwable $error ) {
+    } catch ( \Throwable $error ) {
         $points_earned = null;
     } finally {
         while ( ob_get_level() > $buffer_level ) {
